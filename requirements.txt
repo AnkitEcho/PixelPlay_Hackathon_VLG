@@ -1,0 +1,6 @@
+numpy
+Pillow
+torch
+piq
+pandas
+matplotlib

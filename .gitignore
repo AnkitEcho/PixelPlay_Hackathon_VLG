@@ -1,3 +1,10 @@
+#project related
+cache/
+checkpoints/
+models/__pycache__
+outputs/
+utils/__pycache__
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
