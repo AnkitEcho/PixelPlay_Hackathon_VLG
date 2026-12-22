@@ -20,11 +20,13 @@ def quantize(x: torch.Tensor) -> torch.Tensor:
 
 
 def fsimc(pred, target, reduction="none"):
+    """Compute the chromatic feature similarity score."""
     return piq.fsim(pred.clamp(0, 1), target.clamp(0, 1), data_range=1.0,
                     chromatic=True, reduction=reduction)
 
 
 def msssim4(pred, target, reduction="none"):
+    """Compute four-scale structural similarity with normalized weights."""
     w = MSSSIM_WEIGHTS.to(device=pred.device, dtype=pred.dtype)
     return piq.multi_scale_ssim(pred.clamp(0, 1), target.clamp(0, 1), data_range=1.0,
                                 kernel_size=11, kernel_sigma=1.5, scale_weights=w,
@@ -41,6 +43,7 @@ def score_per_image(pred, target):
 
 
 def self_test(device="cpu"):
+    """Compare identical and noisy images to illustrate metric behavior."""
     x = torch.rand(2, 3, 128, 128, device=device)
     s = score_per_image(x, x)
     print("identical images ->", {k: v.tolist() for k, v in s.items()}, "(expect ~1.0)")

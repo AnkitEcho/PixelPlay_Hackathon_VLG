@@ -10,9 +10,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 PROJECT_DIR = Path(os.environ.get("PP_PROJECT_DIR", Path(__file__).resolve().parent)).expanduser()
-_LOCAL_DATA = Path(r"C:\Users\zx10R\Desktop\dataset_PixelPlay27")
-_ADJACENT_DATA = PROJECT_DIR.parent / "dataset_PixelPlay27"
-_DEFAULT_DATA = _LOCAL_DATA if _LOCAL_DATA.exists() else _ADJACENT_DATA
+_DEFAULT_DATA = PROJECT_DIR.parent / "dataset_PixelPlay27"
 DATA_DIR = Path(os.environ.get("PP_DATA_DIR", str(_DEFAULT_DATA))).expanduser()
 CACHE_DIR = Path(os.environ.get("PP_CACHE_DIR", str(PROJECT_DIR / "cache"))).expanduser()
 
@@ -30,11 +28,12 @@ IMG_SIZE = 128
 @dataclass
 class Config:
     # run
+    """Settings shared by training, evaluation and checkpoint loading."""
     run_name: str = "nafnet_v1"
     seed: int = 42
     val_frac: float = 0.10
 
-    # model: "nafnet", "unet", or "mprnet"
+    # Supported models: "nafnet" and "unet"
     model: str = "nafnet"
     width: int = 32
     enc_blocks: tuple = (2, 2, 4, 8)
@@ -42,7 +41,6 @@ class Config:
     dec_blocks: tuple = (2, 2, 2, 2)
     unet_base: int = 48
     unet_depth: int = 4
-    mpr_width: int = 24
 
     # optimisation
     epochs: int = 200
@@ -76,13 +74,16 @@ class Config:
 
     # ---- helpers -------------------------------------------------------
     def to_dict(self) -> dict:
+        """Return settings as a serializable dictionary."""
         return asdict(self)
 
     def save(self, path) -> None:
+        """Write the current settings to a JSON file."""
         Path(path).write_text(json.dumps(self.to_dict(), indent=2))
 
     @classmethod
     def from_dict(cls, d: dict) -> "Config":
+        """Restore known settings, converting JSON lists back to tuples."""
         names = {f.name: f for f in fields(cls)}
         kw = {}
         for k, v in d.items():
@@ -95,6 +96,7 @@ class Config:
 
 
 def run_dir(cfg: Config) -> Path:
+    """Create and return the checkpoint directory for this run."""
     p = CKPT_DIR / cfg.run_name
     p.mkdir(parents=True, exist_ok=True)
     return p

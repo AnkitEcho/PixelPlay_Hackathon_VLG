@@ -44,6 +44,7 @@ def evaluate(models, loader, device, tta="none"):
 
 @torch.no_grad()
 def identity_baseline(loader, device):
+    """Score unchanged validation inputs as a reference."""
     acc = {"fsimc": [], "msssim": [], "score": []}
     for xb, yb in loader:
         xb = xb.to(device).float().div_(255.0)
@@ -54,7 +55,9 @@ def identity_baseline(loader, device):
 
 
 def make_lr_lambda(total_steps, warmup_steps, min_ratio):
+    """Build a linear-warmup and cosine-decay learning-rate schedule."""
     def f(step):
+        """Return the learning-rate multiplier for the current step."""
         if step < warmup_steps:
             return (step + 1) / max(1, warmup_steps)
         p = (step - warmup_steps) / max(1, total_steps - warmup_steps)
@@ -63,12 +66,14 @@ def make_lr_lambda(total_steps, warmup_steps, min_ratio):
 
 
 def train(cfg: Config, resume=False, smoke=False, require_cache=False):
+    """Train, validate and checkpoint the model, optionally resuming a run."""
     seed_everything(cfg.seed)
     device = get_device()
     torch.backends.cudnn.benchmark = True
     rd = run_dir(cfg)
     cfg.save(rd / "config.json")
 
+    # Load paired tiles and persist the split used for evaluation.
     st = data.cache_status()["train"]
     if not st["exists"]:
         msg = "data cache missing: run notebooks/01_cache_data_cpu.ipynb on a CPU runtime first"
@@ -92,6 +97,7 @@ def train(cfg: Config, resume=False, smoke=False, require_cache=False):
                        persistent_workers=cfg.num_workers > 0)
     va_dl = DataLoader(va_ds, batch_size=64, shuffle=False, num_workers=0)
 
+    # The EMA copy is used for validation and inference checkpoints.
     model = build_model(cfg).to(device)
     # T4 Tensor Cores work best with channels-last convolution inputs under AMP.
     if device.type == "cuda" and cfg.amp:
@@ -106,6 +112,7 @@ def train(cfg: Config, resume=False, smoke=False, require_cache=False):
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     criterion = RestorationLoss(cfg.w_charb, cfg.w_msssim, cfg.w_edge, cfg.w_fft, cfg.w_fsim, cfg.fsim_start).to(device)
 
+    # Restore optimizer and scheduler state along with the model when resuming.
     start_epoch, best = 0, -1.0
     last_path = rd / "last.pt"
     if resume and last_path.exists():
@@ -125,6 +132,7 @@ def train(cfg: Config, resume=False, smoke=False, require_cache=False):
     if new_log:
         log.writerow(["epoch", "loss", "val_score", "val_fsimc", "val_msssim", "lr", "seconds"])
 
+    # Train on augmented pairs and periodically evaluate the EMA model.
     skipped = 0
     for epoch in range(start_epoch, cfg.epochs):
         model.train()
@@ -168,6 +176,7 @@ def train(cfg: Config, resume=False, smoke=False, require_cache=False):
         log.writerow([epoch + 1, mean_loss, val["score"], val["fsimc"], val["msssim"], lr, dt])
         log_f.flush()
 
+        # Save the full state separately from the best inference checkpoint.
         if (epoch + 1) % cfg.save_every == 0 or epoch + 1 == cfg.epochs:
             torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
                         "sched": sched.state_dict(), "scaler": scaler.state_dict(),
@@ -180,6 +189,7 @@ def train(cfg: Config, resume=False, smoke=False, require_cache=False):
 
 
 def _parse_overrides(pairs):
+    """Parse command-line setting values into Python types when possible."""
     out = {}
     for p in pairs or []:
         k, v = p.split("=", 1)

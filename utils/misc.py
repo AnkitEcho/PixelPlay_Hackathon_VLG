@@ -5,6 +5,7 @@ import numpy as np
 
 
 def seed_everything(seed: int = 42) -> None:
+    """Seed Python, NumPy and PyTorch random generators."""
     random.seed(seed)
     np.random.seed(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
@@ -17,6 +18,7 @@ def seed_everything(seed: int = 42) -> None:
 
 
 def get_device():
+    """Select CUDA when available, otherwise use the CPU."""
     import torch
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 

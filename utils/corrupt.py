@@ -10,10 +10,12 @@ import numpy as np
 
 
 def _clip(a):
+    """Clamp image values to the uint8 range."""
     return np.clip(a, 0, 255).astype(np.uint8)
 
 
 def salt_pepper(img, rng, density=(0.0005, 0.004)):
+    """Add randomly placed black and white pixels."""
     h, w, _ = img.shape
     out = img.copy()
     n = int(h * w * rng.uniform(*density))
@@ -24,6 +26,7 @@ def salt_pepper(img, rng, density=(0.0005, 0.004)):
 
 
 def line_defects(img, rng, max_lines=3):
+    """Add horizontal or vertical black and white lines."""
     h, w, _ = img.shape
     out = img.copy()
     for _ in range(int(rng.integers(1, max_lines + 1))):
@@ -36,6 +39,7 @@ def line_defects(img, rng, max_lines=3):
 
 
 def row_banding(img, rng, amp=(2.0, 10.0)):
+    """Add random brightness offsets along rows or columns."""
     h, w, _ = img.shape
     a = rng.uniform(*amp)
     off = rng.normal(0, a, size=(h, 1, 1))
@@ -45,6 +49,7 @@ def row_banding(img, rng, amp=(2.0, 10.0)):
 
 
 def sine_stripes(img, rng, amp=(2.0, 10.0), freq=(0.05, 0.4)):
+    """Add oriented sinusoidal stripes with channel-dependent phases."""
     h, w, _ = img.shape
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     theta = rng.uniform(0, np.pi)
@@ -60,6 +65,7 @@ def sine_stripes(img, rng, amp=(2.0, 10.0), freq=(0.05, 0.4)):
 
 
 def blur(img, rng, sigma=(0.5, 1.6)):
+    """Apply a separable Gaussian blur with reflected boundaries."""
     s = rng.uniform(*sigma)
     r = max(1, int(np.ceil(3 * s)))
     k = np.exp(-(np.arange(-r, r + 1) ** 2) / (2 * s * s))
@@ -71,6 +77,7 @@ def blur(img, rng, sigma=(0.5, 1.6)):
 
 
 def color_shift(img, rng):
+    """Perturb channel gains, offsets and contrast."""
     a = img.astype(np.float32)
     gain = rng.uniform(0.92, 1.08, size=(1, 1, 3))
     off = rng.uniform(-8, 8, size=(1, 1, 3))

@@ -29,6 +29,7 @@ def list_ids(folder) -> list[str]:
 
 
 def _read(path) -> np.ndarray:
+    """Decode one RGB tile and check its dimensions."""
     a = np.asarray(Image.open(path).convert("RGB"))
     if a.shape != (C.IMG_SIZE, C.IMG_SIZE, 3):
         raise ValueError(f"{path}: unexpected shape {a.shape}")
@@ -44,10 +45,12 @@ def read_stack(folder, ids, workers=32) -> np.ndarray:
 
 # ---- cache: PNGs -> two .npz files on Drive, built once on a CPU runtime, read by the GPU runtime
 def cache_files() -> dict:
+    """Return the paths of the training and test caches."""
     return {"train": C.CACHE_DIR / "train_pairs.npz", "test": C.CACHE_DIR / "test_inputs.npz"}
 
 
 def cache_status() -> dict:
+    """Report cache locations, existence and sizes."""
     out = {}
     for k, p in cache_files().items():
         out[k] = {"path": str(p), "exists": p.exists(), "size_mb": round(p.stat().st_size / 1e6, 1) if p.exists() else 0.0}
@@ -105,6 +108,7 @@ def load_test(use_cache=True):
 
 # ----------------------------------------------------------------------------- split
 def make_split(n: int, val_frac=0.10, seed=42):
+    """Create a deterministic train/validation index split."""
     rng = np.random.RandomState(seed)
     perm = rng.permutation(n)
     n_val = int(round(n * val_frac))
@@ -112,16 +116,19 @@ def make_split(n: int, val_frac=0.10, seed=42):
 
 
 def save_val_ids(path, ids, val_idx):
+    """Save validation IDs for later checkpoint evaluation."""
     Path(path).write_text("\n".join(ids[i] for i in val_idx))
 
 
 def load_val_indices(path, ids):
+    """Resolve saved validation IDs against the current dataset."""
     wanted = set(Path(path).read_text().split())
     return np.array([i for i, k in enumerate(ids) if k in wanted])
 
 
 # ----------------------------------------------------------------------------- dataset
 def _d4(a, k, flip):
+    """Rotate and optionally mirror a tile for paired augmentation."""
     a = np.rot90(a, k, axes=(0, 1))
     if flip:
         a = a[:, ::-1]
@@ -142,13 +149,16 @@ class PairDataset(Dataset):
     """Paired (corrupted, clean) tiles. Augmentations are applied identically to both."""
 
     def __init__(self, x, y, train=False, aug_d4=True, synth_p=0.0):
+        """Store paired arrays and augmentation settings."""
         self.x, self.y = x, y
         self.train, self.aug_d4, self.synth_p = train, aug_d4, synth_p
 
     def __len__(self):
+        """Return the number of paired tiles."""
         return len(self.x)
 
     def __getitem__(self, i):
+        """Return a paired tile, applying training augmentation when enabled."""
         x, y = self.x[i], self.y[i]
         if self.train:
             rng = np.random.default_rng()

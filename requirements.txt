@@ -1,6 +1,9 @@
+# Image arrays and PNG handling
 numpy
 Pillow
+# Model training and image similarity metrics
 torch
 piq
+# Tables and notebook plots
 pandas
 matplotlib

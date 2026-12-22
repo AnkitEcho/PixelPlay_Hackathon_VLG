@@ -5,7 +5,9 @@ import torch.nn.functional as F
 
 
 class ConvBlock(nn.Module):
+    """Apply two convolutions with a residual shortcut."""
     def __init__(self, cin, cout):
+        """Initialize the layers for this component."""
         super().__init__()
         self.c1 = nn.Conv2d(cin, cout, 3, padding=1)
         self.act = nn.GELU()
@@ -13,11 +15,14 @@ class ConvBlock(nn.Module):
         self.skip = nn.Conv2d(cin, cout, 1) if cin != cout else nn.Identity()
 
     def forward(self, x):
+        """Transform the input through the residual restoration layers."""
         return self.skip(x) + self.c2(self.act(self.c1(x)))
 
 
 class ResUNet(nn.Module):
+    """Restore tiles with a residual U-Net and skip connections."""
     def __init__(self, in_ch=3, base=48, depth=4):
+        """Initialize the layers for this component."""
         super().__init__()
         chs = [base * 2 ** i for i in range(depth)]
         self.intro = nn.Conv2d(in_ch, chs[0], 3, padding=1)
@@ -39,6 +44,7 @@ class ResUNet(nn.Module):
         self.multiple = 2 ** (depth - 1)
 
     def forward(self, inp):
+        """Transform the input through the residual restoration layers."""
         _, _, h, w = inp.shape
         ph, pw = (-h) % self.multiple, (-w) % self.multiple
         x_in = F.pad(inp, (0, pw, 0, ph), mode="reflect") if (ph or pw) else inp

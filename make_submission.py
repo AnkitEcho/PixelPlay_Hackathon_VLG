@@ -24,6 +24,7 @@ def to_uint8_rgb(out):
 
 
 def encode_png_b64(pred):
+    """Encode an RGB tile as a lossless PNG and Base64 text."""
     assert pred.dtype == np.uint8 and pred.shape == (128, 128, 3)
     buf = io.BytesIO()
     Image.fromarray(pred).save(buf, format="PNG")  # lossless RGB PNG
@@ -31,6 +32,7 @@ def encode_png_b64(pred):
 
 
 def write_submission(ids, preds_u8, out_csv):
+    """Write one encoded prediction per image ID."""
     out_csv = Path(out_csv)
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     with open(out_csv, "w", newline="", encoding="utf-8") as f:
@@ -63,6 +65,7 @@ def validate_submission(csv_path, test_dir=None, expected_rows=None):
 
 
 def main():
+    """Generate or validate a competition submission."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", nargs="+")
     ap.add_argument("--tta", default="none", choices=["none", "flip", "d4"])

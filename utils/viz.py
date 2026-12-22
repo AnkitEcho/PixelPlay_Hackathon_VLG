@@ -28,6 +28,7 @@ def edge_overlay(pred, target):
     """RGB image: Sobel edges of target in red, of prediction in green (yellow = agreement)."""
     import cv2
     def edges(a):
+        """Extract normalized gradient magnitudes from an RGB image."""
         g = cv2.cvtColor(a, cv2.COLOR_RGB2GRAY).astype(np.float32)
         e = np.hypot(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
         return np.clip(e / (e.max() + 1e-6) * 2, 0, 1)

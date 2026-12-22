@@ -6,13 +6,16 @@ import torch.nn.functional as F
 
 
 class LayerNorm2d(nn.Module):
+    """Normalize channels independently at each spatial location."""
     def __init__(self, c, eps=1e-6):
+        """Initialize the layers and parameters for this component."""
         super().__init__()
         self.weight = nn.Parameter(torch.ones(c))
         self.bias = nn.Parameter(torch.zeros(c))
         self.eps = eps
 
     def forward(self, x):
+        """Apply this component to the input features."""
         mu = x.mean(1, keepdim=True)
         var = (x - mu).pow(2).mean(1, keepdim=True)
         y = (x - mu) / torch.sqrt(var + self.eps)
@@ -20,13 +23,17 @@ class LayerNorm2d(nn.Module):
 
 
 class SimpleGate(nn.Module):
+    """Multiply two channel groups to form a nonlinear gate."""
     def forward(self, x):
+        """Apply this component to the input features."""
         a, b = x.chunk(2, dim=1)
         return a * b
 
 
 class NAFBlock(nn.Module):
+    """Combine gated depthwise convolution and channel attention with residual paths."""
     def __init__(self, c, dw_expand=2, ffn_expand=2):
+        """Initialize the layers and parameters for this component."""
         super().__init__()
         dw = c * dw_expand
         ffn = c * ffn_expand
@@ -44,6 +51,7 @@ class NAFBlock(nn.Module):
         self.gamma = nn.Parameter(torch.zeros(1, c, 1, 1))
 
     def forward(self, inp):
+        """Apply this component to the input features."""
         x = self.norm1(inp)
         x = self.conv2(self.conv1(x))
         x = self.sg(x)
@@ -56,7 +64,9 @@ class NAFBlock(nn.Module):
 
 
 class NAFNet(nn.Module):
+    """Restore an image using a multiscale encoder and decoder."""
     def __init__(self, in_ch=3, width=32, enc_blocks=(2, 2, 4, 8), mid_blocks=8, dec_blocks=(2, 2, 2, 2)):
+        """Initialize the layers and parameters for this component."""
         super().__init__()
         assert len(enc_blocks) == len(dec_blocks)
         self.intro = nn.Conv2d(in_ch, width, 3, padding=1)
@@ -79,6 +89,7 @@ class NAFNet(nn.Module):
         self.multiple = 2 ** len(enc_blocks)
 
     def forward(self, inp):
+        """Apply this component to the input features."""
         _, _, h, w = inp.shape
         ph = (-h) % self.multiple
         pw = (-w) % self.multiple

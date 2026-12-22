@@ -15,6 +15,7 @@ from models import build_model
 
 # ----------------------------------------------------------------------------- models
 def load_checkpoint(path, device):
+    """Rebuild the configured model and load its saved weights."""
     ck = torch.load(path, map_location=device)
     cfg = Config.from_dict(ck["cfg"])
     model = build_model(cfg).to(device)
@@ -24,6 +25,7 @@ def load_checkpoint(path, device):
 
 # ----------------------------------------------------------------------------- TTA
 def _tta_list(mode):
+    """Expand a test-time augmentation mode into rotations and flips."""
     if mode == "none":
         return [(0, False)]
     if mode == "flip":
@@ -65,6 +67,7 @@ def predict_uint8(models, x_u8, tta="none", batch_size=64, device=None):
 
 # ----------------------------------------------------------------------------- CLI
 def _val_data(ckpt_path):
+    """Load the validation tiles recorded for a checkpoint."""
     import data
     ids, x, y = data.load_train()
     split = Path(ckpt_path).parent / "val_ids.txt"
@@ -73,6 +76,7 @@ def _val_data(ckpt_path):
 
 
 def main():
+    """Run validation scoring or export predicted test images."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["val", "test"], default="val")
     ap.add_argument("--ckpt", nargs="+", required=True)

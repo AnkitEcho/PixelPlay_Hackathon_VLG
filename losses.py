@@ -11,23 +11,29 @@ from metric import fsimc, msssim4
 
 
 def charbonnier(a, b, eps=1e-3):
+    """Compute a smooth, robust pixelwise absolute-error loss."""
     return torch.sqrt((a - b) ** 2 + eps * eps).mean()
 
 
 class Sobel(nn.Module):
+    """Compute horizontal and vertical gradients for each RGB channel."""
     def __init__(self):
+        """Initialize the loss weights and required gradient filters."""
         super().__init__()
         kx = torch.tensor([[-1., 0., 1.], [-2., 0., 2.], [-1., 0., 1.]])
         w = torch.stack([kx, kx.t()]).unsqueeze(1).repeat(3, 1, 1, 1)  # (6, 1, 3, 3), groups=3
         self.register_buffer("w", w)
 
     def forward(self, x):
+        """Apply the fixed Sobel filters to each channel."""
         x = F.pad(x, (1, 1, 1, 1), mode="replicate")
         return F.conv2d(x, self.w, groups=3)
 
 
 class RestorationLoss(nn.Module):
+    """Combine pixel, structure, edge and frequency losses."""
     def __init__(self, w_charb=1.0, w_msssim=0.5, w_edge=0.2, w_fft=0.05, w_fsim=0.5, fsim_start=0.7):
+        """Initialize the loss weights and required gradient filters."""
         super().__init__()
         self.w = dict(charb=w_charb, msssim=w_msssim, edge=w_edge, fft=w_fft, fsim=w_fsim)
         self.fsim_start = fsim_start
